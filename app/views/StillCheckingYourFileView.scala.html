@@ -29,6 +29,8 @@
 
     <p class="govuk-body">@messages("stillCheckingYourFile.p1")</p>
 
+    @govukSummaryList(summaryList)
+
     <p class="govuk-body">
         @messages("stillCheckingYourFile.p2.dontWait")
         @link(
@@ -40,16 +42,18 @@
             id = Some("upload-link"),
             href = controllers.upload.routes.UploadXmlController.onPageLoad().url,
             key = "stillCheckingYourFile.uploadAnotherFile",
+            comma = true
+        )
+        @messages("stillCheckingYourFile.p2.and")
+        @link(
+            href = controllers.submission.routes.DetailsOfSentFilesController.onPageLoad().url,
+            key = "stillCheckingYourFile.checkResults",
             fullStop = true
         )
-        @if(isRcaspUser) {
-            @messages("stillCheckingYourFile.p2.email.rcaspUser")
-        } else {
-            @messages("stillCheckingYourFile.p2.email.standard", rcaspName)
-        }
+        @messages("stillCheckingYourFile.p2.stay")
     </p>
-    
-    @govukSummaryList(summaryList)
+
+    <p class="govuk-inset-text">@messages("stillCheckingYourFile.p3")</p>
 
     @govukButton(
         ButtonViewModel(messages("stillCheckingYourFile.refresh")).withAttribute("id" -> "refresh")
