@@ -18,7 +18,8 @@
         layout: templates.Layout,
         govukButton: GovukButton,
         govukSummaryList: GovukSummaryList,
-        link: components.Link
+        link: components.Link,
+        govukInsetText: GovukInsetText
 )
 
 @(summaryList: SummaryList, managementUrl: String, isRcaspUser: Boolean, rcaspName: String)(implicit request: Request[_], messages: Messages)
@@ -30,6 +31,8 @@
     <p class="govuk-body">@messages("stillCheckingYourFile.p1")</p>
 
     @govukSummaryList(summaryList)
+
+    <h2 class="govuk-heading-m">@messages("stillCheckingYourFile.h2")</h2>
 
     <p class="govuk-body">
         @messages("stillCheckingYourFile.p2.dontWait")
@@ -53,7 +56,7 @@
         @messages("stillCheckingYourFile.p2.stay")
     </p>
 
-    <p class="govuk-inset-text">@messages("stillCheckingYourFile.p3")</p>
+    @govukInsetText(InsetText(content = Text(messages("stillCheckingYourFile.p3"))))
 
     @govukButton(
         ButtonViewModel(messages("stillCheckingYourFile.refresh")).withAttribute("id" -> "refresh")
