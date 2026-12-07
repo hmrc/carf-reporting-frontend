@@ -19,6 +19,7 @@ package controllers
 import base.SpecBase
 import config.FrontendAppConfig
 import connectors.SubmissionDetailsConnector
+import models.ReportType.*
 import models.errors.ApiError.InternalServerError
 import models.fileSubmission.FileStatus.Pending
 import models.fileSubmission.SubmissionDetails
@@ -126,7 +127,13 @@ class FileConfirmationControllerSpec extends SpecBase {
           orgSubmissionDetailsPassed.copy(
             subscriptionDetails = displaySubscriptionDetailsOrg.copy(secondaryContact = None),
             extractedFileDetails = extractedFileDetailsTestData
-              .copy(rcaspName = None, hasOtherNexus = true, hasCryptoUsers = false, isTestData = false)
+              .copy(
+                rcaspName = None,
+                hasOtherNexus = true,
+                hasCryptoUsers = false,
+                isTestData = false,
+                reportType = NotificationOfReportingOutsideUk
+              )
           )
 
         when(mockAppConfig.managementUrl) thenReturn "http://localhost/management-url"
@@ -173,7 +180,13 @@ class FileConfirmationControllerSpec extends SpecBase {
             .rows(
               eqTo(
                 extractedFileDetailsTestData
-                  .copy(rcaspName = None, hasOtherNexus = true, hasCryptoUsers = false, isTestData = false)
+                  .copy(
+                    rcaspName = None,
+                    hasOtherNexus = true,
+                    hasCryptoUsers = false,
+                    isTestData = false,
+                    reportType = NotificationOfReportingOutsideUk
+                  )
               ),
               eqTo(testRcaspName)
             )(any())

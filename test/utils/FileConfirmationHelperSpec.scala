@@ -22,7 +22,6 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.Aliases.HtmlContent
 import viewmodels.govuk.all.{SummaryListRowViewModel, ValueViewModel}
 import viewmodels.implicits.*
-import models.getReportType
 
 class FileConfirmationHelperSpec extends SpecBase {
 
@@ -59,7 +58,7 @@ class FileConfirmationHelperSpec extends SpecBase {
         resultingRows(3) mustEqual SummaryListRowViewModel(
           key = "fileConfirmation.fileInformation.label",
           value = ValueViewModel(
-            HtmlContent(ReportType.fileInformationMessageForReportType(fileDetails.getReportType))
+            HtmlContent(ReportType.fileInformationMessageForReportType(fileDetails.reportType))
           ),
           actions = Seq.empty
         )
@@ -93,7 +92,7 @@ class FileConfirmationHelperSpec extends SpecBase {
         resultingRows(3) mustEqual SummaryListRowViewModel(
           key = "fileConfirmation.fileInformation.label",
           value = ValueViewModel(
-            HtmlContent(ReportType.fileInformationMessageForReportType(fileDetailsWithoutName.getReportType))
+            HtmlContent(ReportType.fileInformationMessageForReportType(fileDetailsWithoutName.reportType))
           ),
           actions = Seq.empty
         )

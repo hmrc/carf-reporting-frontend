@@ -19,6 +19,7 @@ package common
 import generators.Generators
 import models.*
 import models.DocTypeIndic.*
+import models.ReportType.*
 import models.MessageTypeIndic.*
 import models.errors.{BusinessRuleValidationErrors, FileError, RecordError, XmlError}
 import models.fileSubmission.FileStatus.Passed
@@ -240,7 +241,8 @@ trait TestData extends Generators {
       docTypeIndic = Some(OECD10),
       isTestData = true,
       allCryptoUsersAreCorrections = false,
-      allCryptoUsersAreDeletions = false
+      allCryptoUsersAreDeletions = false,
+      reportType = TestData
     )
 
   val extractedFileDetailsNilReport: ExtractedFileDetails =
@@ -254,7 +256,8 @@ trait TestData extends Generators {
       docTypeIndic = None,
       isTestData = false,
       allCryptoUsersAreCorrections = false,
-      allCryptoUsersAreDeletions = false
+      allCryptoUsersAreDeletions = false,
+      reportType = NilReport
     )
 
   lazy val testDateTime: LocalDateTime = LocalDateTime.of(2026, 8, 17, 16, 48)
@@ -351,7 +354,8 @@ trait TestData extends Generators {
     docTypeIndic = Some(OECD1),
     isTestData = false,
     allCryptoUsersAreCorrections = false,
-    allCryptoUsersAreDeletions = false
+    allCryptoUsersAreDeletions = false,
+    reportType = NewInformation
   )
 
   lazy val testSubmissionRequest: SubmissionRequest = SubmissionRequest(

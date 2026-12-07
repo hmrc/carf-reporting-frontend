@@ -16,7 +16,6 @@
 
 package models
 
-import models.ReportType.*
 import play.api.libs.json.*
 
 case class ExtractedFileDetails(
@@ -30,37 +29,8 @@ case class ExtractedFileDetails(
     isTestData: Boolean,
     allCryptoUsersAreCorrections: Boolean,
     allCryptoUsersAreDeletions: Boolean,
-    reportType: Option[ReportType] = None // sent by the BE. TODO: make required (follow-up ticket CARF-743)
+    reportType: ReportType
 )
-
-// TODO: remove with the follow-up ticket CARF-743
-extension (details: ExtractedFileDetails) {
-
-  def getReportType: ReportType = details.reportType.getOrElse(calculateReportType)
-
-  private def calculateReportType: ReportType =
-    if (details.isTestData) TestData
-    else {
-      details.messageTypeIndic match {
-        case MessageTypeIndic.CARF701 =>
-          if (details.hasOtherNexus && !details.hasCryptoUsers) NotificationOfReportingOutsideUk
-          else if (details.docTypeIndic.contains(DocTypeIndic.OECD0)) AdditionalInformationForExistingReport
-          else NewInformation
-        case MessageTypeIndic.CARF702 =>
-          details.docTypeIndic match {
-            case Some(DocTypeIndic.OECD3)                            => DeletionOfExistingReport
-            case Some(DocTypeIndic.OECD0) | Some(DocTypeIndic.OECD2) =>
-              if (details.allCryptoUsersAreCorrections || !details.hasCryptoUsers)
-                CorrectedInformationForExistingReport
-              else if (details.docTypeIndic.contains(DocTypeIndic.OECD0) && details.allCryptoUsersAreDeletions)
-                DeletedInformationForExistingReport
-              else CorrectedAndDeletedInformationForExistingReport
-            case _                                                   => ReportableInformationFallback
-          }
-        case MessageTypeIndic.CARF703 => NilReport
-      }
-    }
-}
 
 object ExtractedFileDetails {
   implicit val format: OFormat[ExtractedFileDetails] = Json.format[ExtractedFileDetails]
