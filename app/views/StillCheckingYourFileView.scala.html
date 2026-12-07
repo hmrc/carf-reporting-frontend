@@ -18,7 +18,8 @@
         layout: templates.Layout,
         govukButton: GovukButton,
         govukSummaryList: GovukSummaryList,
-        link: components.Link
+        link: components.Link,
+        govukInsetText: GovukInsetText
 )
 
 @(summaryList: SummaryList, managementUrl: String, isRcaspUser: Boolean, rcaspName: String)(implicit request: Request[_], messages: Messages)
@@ -28,6 +29,12 @@
     <h1 class="govuk-heading-l">@messages("stillCheckingYourFile.heading")</h1>
 
     <p class="govuk-body">@messages("stillCheckingYourFile.p1")</p>
+
+    @if(!isRcaspUser) {<p class="govuk-body">@messages("stillCheckingYourFile.p1.isRcaspUser", rcaspName)</p> }
+
+    @govukSummaryList(summaryList)
+
+    <h2 class="govuk-heading-m">@messages("stillCheckingYourFile.h2")</h2>
 
     <p class="govuk-body">
         @messages("stillCheckingYourFile.p2.dontWait")
@@ -40,16 +47,18 @@
             id = Some("upload-link"),
             href = controllers.upload.routes.UploadXmlController.onPageLoad().url,
             key = "stillCheckingYourFile.uploadAnotherFile",
+            comma = true
+        )
+        @messages("stillCheckingYourFile.p2.and")
+        @link(
+            href = controllers.submission.routes.DetailsOfSentFilesController.onPageLoad().url,
+            key = "stillCheckingYourFile.checkResults",
             fullStop = true
         )
-        @if(isRcaspUser) {
-            @messages("stillCheckingYourFile.p2.email.rcaspUser")
-        } else {
-            @messages("stillCheckingYourFile.p2.email.standard", rcaspName)
-        }
+        @messages("stillCheckingYourFile.p2.stay")
     </p>
-    
-    @govukSummaryList(summaryList)
+
+    @govukInsetText(InsetText(content = Text(messages("stillCheckingYourFile.p3"))))
 
     @govukButton(
         ButtonViewModel(messages("stillCheckingYourFile.refresh")).withAttribute("id" -> "refresh")
