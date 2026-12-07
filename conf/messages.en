@@ -138,6 +138,7 @@ sendYourFile.processing = We are checking your file. This could take a few minut
 stillCheckingYourFile.title = We’re still checking your file
 stillCheckingYourFile.heading = We’re still checking your file
 stillCheckingYourFile.p1 = We’ll email you when the checks are finished.
+stillCheckingYourFile.p1.isRcaspUser = If the file passes our checks, we will also email your contacts for RCASPName.
 stillCheckingYourFile.h2 = What you can do now
 stillCheckingYourFile.p2.dontWait = While we complete our checks you can
 stillCheckingYourFile.signOut = sign out
