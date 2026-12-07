@@ -30,7 +30,7 @@
 
     <p class="govuk-body">@messages("stillCheckingYourFile.p1")</p>
 
-    @if(!isRcaspUser) {<p class="govuk-body">@messages("stillCheckingYourFile.p1.isRcaspUser")</p> }
+    @if(!isRcaspUser) {<p class="govuk-body">@messages("stillCheckingYourFile.p1.isRcaspUser", rcaspName)</p> }
 
     @govukSummaryList(summaryList)
 
