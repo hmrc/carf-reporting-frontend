@@ -47,12 +47,7 @@ class SubmissionDetailsConnectorISpec
         |    "sendingEntityIn" : "ZMCAR0123456787",
         |    "rcaspName" : "Timmy's Turtles",
         |    "messageTypeIndic" : "CARF701",
-        |    "hasOtherNexus" : false,
-        |    "hasCryptoUsers" : true,
-        |    "docTypeIndic" : "OECD10",
-        |    "isTestData" : true,
-        |    "allCryptoUsersAreCorrections" : false,
-        |    "allCryptoUsersAreDeletions" : false
+        |    "reportType" : "TestData"
         |  },
         |  "rcaspDetails" : {
         |    "RCASPID" : "ZMCAR0123456786",
@@ -197,12 +192,7 @@ class SubmissionDetailsConnectorISpec
         |      "sendingEntityIn" : "ZMCAR0123456787",
         |      "rcaspName" : "Timmy's Turtles",
         |      "messageTypeIndic" : "CARF701",
-        |      "hasOtherNexus" : false,
-        |      "hasCryptoUsers" : true,
-        |      "docTypeIndic" : "OECD10",
-        |      "isTestData" : true,
-        |      "allCryptoUsersAreCorrections" : false,
-        |      "allCryptoUsersAreDeletions" : false
+        |      "reportType" : "TestData"
         |    },
         |    "rcaspDetails" : {
         |      "RCASPID" : "ZMCAR0123456786",
@@ -265,12 +255,7 @@ class SubmissionDetailsConnectorISpec
         |      "sendingEntityIn" : "ZMCAR0123456787",
         |      "rcaspName" : "Timmy's Turtles",
         |      "messageTypeIndic" : "CARF701",
-        |      "hasOtherNexus" : false,
-        |      "hasCryptoUsers" : true,
-        |      "docTypeIndic" : "OECD10",
-        |      "isTestData" : true,
-        |      "allCryptoUsersAreCorrections" : false,
-        |      "allCryptoUsersAreDeletions" : false
+        |      "reportType" : "TestData"
         |    },
         |    "rcaspDetails" : {
         |      "RCASPID" : "ZMCAR0123456788",

@@ -23,12 +23,6 @@ case class ExtractedFileDetails(
     sendingEntityIn: String,
     rcaspName: Option[String],
     messageTypeIndic: MessageTypeIndic,
-    hasOtherNexus: Boolean,
-    hasCryptoUsers: Boolean,
-    docTypeIndic: Option[DocTypeIndic],
-    isTestData: Boolean,
-    allCryptoUsersAreCorrections: Boolean,
-    allCryptoUsersAreDeletions: Boolean,
     reportType: ReportType
 )
 

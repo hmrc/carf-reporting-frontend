@@ -236,12 +236,6 @@ trait TestData extends Generators {
       sendingEntityIn = testRcaspId,
       rcaspName = Some(testRcaspName),
       messageTypeIndic = CARF701,
-      hasOtherNexus = false,
-      hasCryptoUsers = true,
-      docTypeIndic = Some(OECD10),
-      isTestData = true,
-      allCryptoUsersAreCorrections = false,
-      allCryptoUsersAreDeletions = false,
       reportType = TestData
     )
 
@@ -251,12 +245,6 @@ trait TestData extends Generators {
       sendingEntityIn = testRcaspId,
       rcaspName = None,
       messageTypeIndic = CARF703,
-      hasOtherNexus = false,
-      hasCryptoUsers = false,
-      docTypeIndic = None,
-      isTestData = false,
-      allCryptoUsersAreCorrections = false,
-      allCryptoUsersAreDeletions = false,
       reportType = NilReport
     )
 
@@ -349,12 +337,6 @@ trait TestData extends Generators {
     sendingEntityIn = "SENDER-001",
     rcaspName = Some("Acme Crypto Exchange Ltd"),
     messageTypeIndic = CARF701,
-    hasOtherNexus = false,
-    hasCryptoUsers = true,
-    docTypeIndic = Some(OECD1),
-    isTestData = false,
-    allCryptoUsersAreCorrections = false,
-    allCryptoUsersAreDeletions = false,
     reportType = NewInformation
   )
 

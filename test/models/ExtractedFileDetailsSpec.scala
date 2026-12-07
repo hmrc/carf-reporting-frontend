@@ -17,7 +17,6 @@
 package models
 
 import base.SpecBase
-import models.DocTypeIndic.*
 import models.MessageTypeIndic.*
 import models.ReportType.*
 import play.api.libs.json.*
@@ -32,12 +31,6 @@ class ExtractedFileDetailsSpec extends SpecBase {
         sendingEntityIn = testRcaspId,
         rcaspName = Some(testRcaspName),
         messageTypeIndic = CARF701,
-        hasOtherNexus = false,
-        hasCryptoUsers = true,
-        docTypeIndic = Some(OECD1),
-        isTestData = false,
-        allCryptoUsersAreCorrections = false,
-        allCryptoUsersAreDeletions = false,
         reportType = NewInformation
       )
 

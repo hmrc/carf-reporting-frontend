@@ -129,9 +129,6 @@ class FileConfirmationControllerSpec extends SpecBase {
             extractedFileDetails = extractedFileDetailsTestData
               .copy(
                 rcaspName = None,
-                hasOtherNexus = true,
-                hasCryptoUsers = false,
-                isTestData = false,
                 reportType = NotificationOfReportingOutsideUk
               )
           )
@@ -182,9 +179,6 @@ class FileConfirmationControllerSpec extends SpecBase {
                 extractedFileDetailsTestData
                   .copy(
                     rcaspName = None,
-                    hasOtherNexus = true,
-                    hasCryptoUsers = false,
-                    isTestData = false,
                     reportType = NotificationOfReportingOutsideUk
                   )
               ),

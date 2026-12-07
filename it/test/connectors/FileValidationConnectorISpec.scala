@@ -43,12 +43,7 @@ class FileValidationConnectorISpec
         |  "sendingEntityIn": "$testRcaspId",
         |  "rcaspName": "$testRcaspName",
         |  "messageTypeIndic": "CARF701",
-        |  "hasOtherNexus": false,
-        |  "hasCryptoUsers": true,
-        |  "docTypeIndic": "OECD10",
-        |  "isTestData": true,
-        |  "allCryptoUsersAreCorrections": false,
-        |  "allCryptoUsersAreDeletions": false
+        |  "reportType": "TestData"
         |}
         |""".stripMargin
 
