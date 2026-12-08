@@ -76,7 +76,7 @@ class FileConfirmationControllerSpec extends SpecBase {
   "FileConfirmation Controller" - {
     when(mockAppConfig.feedbackUrl(any())) thenReturn "feedbackUrl"
     ".onPageLoad" - {
-      "must return OK and the correct view when user answers are complete 2 emails" in {
+      "must return OK and the correct view when user answers are complete 2 emails and isOverseas is false" in {
         when(mockAppConfig.managementUrl) thenReturn "http://localhost/management-url"
         when(mockFileConfirmationHelper.rows(any(), any())(any())).thenReturn(testSummaryList.rows)
         when(mockSubmissionDetailsConnector.getSubmissionDetailsByUploadId(any(), any())(any(), any()))
@@ -122,7 +122,7 @@ class FileConfirmationControllerSpec extends SpecBase {
         }
       }
 
-      "must return OK and the correct view when user answers are complete 1 email" in {
+      "must return OK and the correct view when user answers are complete 1 email and isOverseas is true" in {
         val orgFileDetailsOneEmail =
           orgSubmissionDetailsPassed.copy(
             subscriptionDetails = displaySubscriptionDetailsOrg.copy(secondaryContact = None),
@@ -188,7 +188,7 @@ class FileConfirmationControllerSpec extends SpecBase {
         }
       }
 
-      "must return OK and the correct view when user answers are complete 4 emails" in {
+      "must return OK and the correct view when user answers are complete 4 emails and isOverseas is false" in {
         val orgFileDetailsFourEmails = orgSubmissionDetailsPassed
           .copy(
             rcaspDetails = organisationStandardRcaspDetails,
@@ -241,7 +241,7 @@ class FileConfirmationControllerSpec extends SpecBase {
         }
       }
 
-      "must return OK and the correct view when user answers do not exist (accessing from results-of-automatic-checks)" in {
+      "must return OK and the correct view when user answers do not exist (accessing from results-of-automatic-checks) and isOverseas is false" in {
         val orgFileDetailsOneEmail =
           orgSubmissionDetailsPassed.copy(subscriptionDetails =
             displaySubscriptionDetailsOrg.copy(secondaryContact = None)
