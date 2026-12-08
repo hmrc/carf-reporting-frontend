@@ -143,7 +143,6 @@ class RulesErrorsControllerSpec extends SpecBase {
       }
     }
 
-    
     "return OK and use Unknown docRefIds when record error docRefIDInError is empty" in {
       val emptyDocRefRecordError = RecordError("17", Some("Details"), Seq.empty)
       val errorsWithEmptyDocRef  = BusinessRuleValidationErrors(Seq.empty, Seq(emptyDocRefRecordError))
