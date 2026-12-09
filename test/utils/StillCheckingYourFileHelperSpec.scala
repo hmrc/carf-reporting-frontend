@@ -32,7 +32,7 @@ class StillCheckingYourFileHelperSpec extends SpecBase {
       "must return a summary list with messageRefId and pending tag" in {
         val expectedKeys = List(
           Text("File ID (MessageRefId)"),
-          Text("Result of automatic checks")
+          Text("Status of automatic checks")
         )
 
         val expectedValues = List(
