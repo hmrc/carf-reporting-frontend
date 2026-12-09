@@ -22,7 +22,6 @@ import controllers.actions.{DataRetrievalAction, IdentifierAction}
 import models.ReportType.NotificationOfReportingOutsideUk
 import models.fileSubmission.FileStatus.Passed
 import models.fileSubmission.SubmissionDetails
-import models.getReportType
 import models.responses.{getEmails, getEmailsFromSubscriptionDetails, getName}
 import models.upscan.UploadId
 import pages.UploadCompletionLockPage
@@ -83,7 +82,7 @@ class FileConfirmationController @Inject (
   )(implicit request: Request[_], messages: Messages): Result = {
     val userEmailAddresses = submissionDetails.subscriptionDetails.getEmailsFromSubscriptionDetails
     val rcaspDetails       = submissionDetails.rcaspDetails
-    val isOverseas         = submissionDetails.extractedFileDetails.getReportType == NotificationOfReportingOutsideUk
+    val isOverseas         = submissionDetails.extractedFileDetails.reportType == NotificationOfReportingOutsideUk
     val rcaspName          = submissionDetails.extractedFileDetails.rcaspName.getOrElse {
       if (isOverseas) {
         logger.warn(

@@ -32,7 +32,6 @@ import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 
 import views.html.SendYourFileView
-import models.getReportType
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
@@ -57,11 +56,10 @@ class SendYourFileController @Inject() (
   def onPageLoad(): Action[AnyContent] =
     (identify andThen getData() andThen duplicateSubmissionLockAction andThen requireData) { implicit request =>
       val userAnswers = request.userAnswers
-
       (userAnswers.get(RcaspDetailsPage), userAnswers.get(ExtractedFileDetailsPage))
         .mapN { (_, extractedFileDetails) =>
           val maybeWarningMessage =
-            ReportType.warningMessageForReportType(extractedFileDetails.getReportType)
+            ReportType.warningMessageForReportType(extractedFileDetails.reportType)
           Ok(view(maybeWarningMessage, appConfig.spinnerMaxPollingAttempts))
         }
         .getOrElse {

@@ -22,7 +22,6 @@ import uk.gov.hmrc.govukfrontend.views.Aliases.HtmlContent
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.all.{SummaryListRowViewModel, ValueViewModel}
 import viewmodels.implicits.*
-import models.getReportType
 
 class FileConfirmationHelper {
 
@@ -32,7 +31,6 @@ class FileConfirmationHelper {
     val messageRefId    = extractedFileDetails.messageRefId
     val sendingEntityIn = extractedFileDetails.sendingEntityIn
     val rcaspNameMaybe  = extractedFileDetails.rcaspName
-
     Seq(
       SummaryListRowViewModel(
         key = "fileConfirmation.fileId.label",
@@ -61,7 +59,7 @@ class FileConfirmationHelper {
         key = "fileConfirmation.fileInformation.label",
         value = ValueViewModel(
           HtmlContent(
-            ReportType.fileInformationMessageForReportType(extractedFileDetails.getReportType)
+            ReportType.fileInformationMessageForReportType(extractedFileDetails.reportType)
           )
         ),
         actions = Seq.empty
