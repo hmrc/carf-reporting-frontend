@@ -17,7 +17,7 @@
 @(docRefIds: Seq[String])
 
 @if(docRefIds.isEmpty) {
-    N/A
+    Not applicable
 } else {
     @docRefIds.zipWithIndex.map { case (docRefId, index) =>
         @if(index > 0) {

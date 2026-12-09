@@ -187,7 +187,7 @@ rulesErrors.list.4.linkText = Upload the updated file
 rulesErrors.hundredPara = Your file has over 100 errors. We only show the first 100 errors on this page.
 rulesErrors.table.caption = Errors
 rulesErrors.table.head.code = Code
-rulesErrors.table.head.docRefId = DocRefId
+rulesErrors.table.head.docRefId = DocRefId with error
 rulesErrors.table.head.error = Error
 
 fileConfirmation.title = File successfully sent

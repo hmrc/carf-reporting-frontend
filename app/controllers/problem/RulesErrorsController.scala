@@ -79,7 +79,7 @@ class RulesErrorsController @Inject() (
       businessRuleValidationErrors: BusinessRuleValidationErrors
   ): Seq[BusinessRuleError] = {
 
-    val emptyDocRefs   = Seq("N/A")
+    val emptyDocRefs   = Seq.empty[String]
     val unknownDocRefs = Seq("Unknown")
 
     val businessRuleFileErrors = businessRuleValidationErrors.fileError.map { error =>

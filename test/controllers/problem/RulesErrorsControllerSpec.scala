@@ -38,7 +38,7 @@ class RulesErrorsControllerSpec extends SpecBase {
 
   private val mockSubmissionDetailsConnector: SubmissionDetailsConnector = mock[SubmissionDetailsConnector]
 
-  private val emptyDocRefs: Seq[String] = Seq("N/A")
+  private val emptyDocRefs: Seq[String] = Seq.empty[String]
 
   private def processTestBusinessRuleErrors(
       businessRuleErrors: BusinessRuleValidationErrors
@@ -143,7 +143,7 @@ class RulesErrorsControllerSpec extends SpecBase {
       }
     }
 
-    "return OK and use empty (N/A) docRefIds when record error docRefIDInError is empty" in {
+    "return OK and use Unknown docRefIds when record error docRefIDInError is empty" in {
       val emptyDocRefRecordError = RecordError("17", Some("Details"), Seq.empty)
       val errorsWithEmptyDocRef  = BusinessRuleValidationErrors(Seq.empty, Seq(emptyDocRefRecordError))
 
