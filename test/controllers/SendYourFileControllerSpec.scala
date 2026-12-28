@@ -23,6 +23,7 @@ import models.audit.{CadxResponseAuditEvent, FileSubmissionAuditEvent}
 import models.errors.ApiError.InternalServerError
 import models.fileSubmission.URL
 import models.getReportType
+import models.requests.sdes.{FileName, SubmissionRequest}
 import models.toFileInformationEnum
 import org.mockito.ArgumentMatchers.{any, argThat, eq as eqTo}
 import org.mockito.Mockito.{reset, times, verify, when}
@@ -182,7 +183,33 @@ class SendYourFileControllerSpec extends SpecBase {
 
     ".onSubmit" - {
       "must submit to FTS, audit FileSubmission and redirect to StillCheckingYourFileController" in {
-        when(mockSDESConnector.sendSubmission(any(), any())(any(), any())).thenReturn(ResultT.fromValue(()))
+        val expectedSubmissionRequest = SubmissionRequest(
+          FileName(uploadDetailsUserAnswers.name),
+          testUploadId,
+          uploadDetailsUserAnswers.size,
+          uploadDetailsUserAnswers.downloadUrl,
+          checksum = uploadDetailsUserAnswers.checksum,
+          organisationStandardRcaspDetails,
+          displaySubscriptionDetailsOrg,
+          extractedFileDetailsTestData
+        )
+
+        when(
+          mockSDESConnector.sendSubmission(
+            argThat((req: SubmissionRequest) =>
+              req.fileName == expectedSubmissionRequest.fileName &&
+                req.uploadId == expectedSubmissionRequest.uploadId &&
+                req.fileSize == expectedSubmissionRequest.fileSize &&
+                req.documentUrl == expectedSubmissionRequest.documentUrl &&
+                req.checksum == expectedSubmissionRequest.checksum &&
+                req.rcaspDetails == expectedSubmissionRequest.rcaspDetails &&
+                req.subscriptionDetails == expectedSubmissionRequest.subscriptionDetails &&
+                req.extractedFileDetails == expectedSubmissionRequest.extractedFileDetails
+            ),
+            eqTo(testCarfId)
+          )(any(), any())
+        ).thenReturn(ResultT.fromValue(()))
+
         when(mockAuditService.auditFileSubmission(any())(any())).thenReturn(ResultT.fromValue(()))
         when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
@@ -207,7 +234,21 @@ class SendYourFileControllerSpec extends SpecBase {
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.StillCheckingYourFileController.onPageLoad().url
-          verify(mockSDESConnector, times(1)).sendSubmission(any(), any())(any(), any())
+
+          verify(mockSDESConnector, times(1)).sendSubmission(
+            argThat((req: SubmissionRequest) =>
+              req.fileName == expectedSubmissionRequest.fileName &&
+                req.uploadId == expectedSubmissionRequest.uploadId &&
+                req.fileSize == expectedSubmissionRequest.fileSize &&
+                req.documentUrl == expectedSubmissionRequest.documentUrl &&
+                req.checksum == expectedSubmissionRequest.checksum &&
+                req.rcaspDetails == expectedSubmissionRequest.rcaspDetails &&
+                req.subscriptionDetails == expectedSubmissionRequest.subscriptionDetails &&
+                req.extractedFileDetails == expectedSubmissionRequest.extractedFileDetails
+            ),
+            eqTo(testCarfId)
+          )(any(), any())
+
           verify(mockSessionRepository, times(1)).set(argThat(_.get(DuplicateSubmissionLockPage).contains(true)))
 
           verify(mockAuditService, times(1)).auditFileSubmission(
