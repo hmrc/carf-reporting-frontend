@@ -18,10 +18,12 @@ package controllers
 
 import cats.syntax.all.*
 import controllers.actions.*
+import models.ReportType
 import models.audit.{FileDetails, FileValidationAuditEvent}
-import models.getReportType
 import models.responses.getName
-import pages.{ExtractedFileDetailsPage, RcaspDetailsPage}
+import models.getReportType
+import models.toFileInformationEnum
+import pages.{ExtractedFileDetailsPage, RcaspDetailsPage, UploadDetailsUserAnswers, UploadIdPage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -52,43 +54,44 @@ class CheckYourFileDetailsController @Inject() (
     (identify andThen getData() andThen duplicateSubmissionLockAction andThen requireData) { implicit request =>
       val userAnswers = request.userAnswers
 
-      (userAnswers.get(RcaspDetailsPage), userAnswers.get(ExtractedFileDetailsPage))
-        .mapN { (rcaspDetails, extractedFileDetails) =>
-          val fileDetailsSummaryList = checkYourFileDetailsHelper.fileDetailsSummaryList(extractedFileDetails)
+      (
+        userAnswers.get(RcaspDetailsPage),
+        userAnswers.get(ExtractedFileDetailsPage),
+        userAnswers.get(UploadDetailsUserAnswers),
+        userAnswers.get(UploadIdPage)
+      ).mapN { (rcaspDetails, extractedFileDetails, uploadDetails, uploadId) =>
+        val fileDetailsSummaryList = checkYourFileDetailsHelper.fileDetailsSummaryList(extractedFileDetails)
 
-          auditService
-            .auditFileValidation(
-              FileValidationAuditEvent(
-                conversationId = extractedFileDetails.conversationId, // TODO: confirm field name
-                messageRefId = extractedFileDetails.messageRefId,
-                validationSuccessful = true,
-                fileDetails = Some(
-                  FileDetails(
-                    fileName = extractedFileDetails.fileName, //does field exist?
-                    CARFID = request.carfId,
-                    RCASPID =  extractedFileDetails.sendingEntityIn,
-                    RCASPName = rcaspDetails.getName,
-                    fileInformation = extractedFileDetails.getReportType.toString
-                  )
-                ),
-                errorMessage = None
-              )
+        auditService
+          .auditFileValidation(
+            FileValidationAuditEvent(
+              conversationId = uploadId.value,
+              messageRefId = extractedFileDetails.messageRefId,
+              validationSuccessful = true,
+              fileDetails = Some(
+                FileDetails(
+                  fileName = uploadDetails.name,
+                  CARFID = request.carfId,
+                  RCASPID = extractedFileDetails.sendingEntityIn,
+                  RCASPName = rcaspDetails.getName,
+                  fileInformation = extractedFileDetails.getReportType.toFileInformationEnum
+                )
+              ),
+              errorMessage = None
             )
-            .value
-            .recover { case e =>
-              logger.warn(
-                s"[CheckYourFileDetailsController][onPageLoad] Auditing FileValidation failed: ${e.getMessage}"
-              )
-              ()
-            }
-
-          Ok(view(rcaspDetails.getName, fileDetailsSummaryList))
-        }
-        .getOrElse {
-          logger.warn(
-            "[CheckYourFileDetailsController][onPageLoad] Unable to get RCASP details or ExtractedFileDetails from user answers"
           )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+          .value
+          .recover { case e =>
+            logger.warn(s"[CheckYourFileDetailsController][onPageLoad] Auditing FileValidation failed: ${e.getMessage}")
+            ()
+          }
+
+        Ok(view(rcaspDetails.getName, fileDetailsSummaryList))
+      }.getOrElse {
+        logger.warn(
+          "[CheckYourFileDetailsController][onPageLoad] Unable to get RCASP details, ExtractedFileDetails, UploadDetails or UploadId from user answers"
+        )
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
     }
 }

@@ -75,3 +75,21 @@ object ReportType {
       case _                                               => None
     }
 }
+
+extension (reportType: ReportType) {
+  def toFileInformationEnum: String =
+    reportType match {
+      case ReportType.TestData                                        => "Test data"
+      case ReportType.NilReport                                       => "No reportable information"
+      case ReportType.NotificationOfReportingOutsideUk                =>
+        "Notification that this RCASP elects to report in another country outside the UK"
+      case ReportType.NewInformation                                  => "New information"
+      case ReportType.AdditionalInformationForExistingReport          => "Additional information for an existing report"
+      case ReportType.DeletionOfExistingReport                        => "Deletion of the whole of an existing report"
+      case ReportType.CorrectedInformationForExistingReport           => "Corrected information for an existing report"
+      case ReportType.DeletedInformationForExistingReport             => "Deletion of selected information from an existing report"
+      case ReportType.CorrectedAndDeletedInformationForExistingReport =>
+        "Corrected and deleted information for an existing report"
+      case ReportType.ReportableInformationFallback                   => "Reportable information"
+    }
+}

@@ -21,9 +21,11 @@ import config.FrontendAppConfig
 import connectors.{SDESConnector, SubmissionDetailsConnector}
 import controllers.actions.*
 import models.ReportType
-import models.audit.{CadxResponseAuditEvent, FileSubmissionAuditEvent}
-import models.fileSubmission.{FileStatus, URL}
+import models.audit.{CadxResponseAuditEvent, FileError, FileSubmissionAuditEvent, RecordError, ValidationErrors}
+import models.fileSubmission.{FileStatus, SubmissionDetails, URL}
+import models.getReportType
 import models.requests.sdes.{FileName, SubmissionRequest}
+import models.toFileInformationEnum
 import pages.*
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -33,7 +35,6 @@ import repositories.SessionRepository
 import services.AuditService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.SendYourFileView
-import models.getReportType
 
 import java.time.Instant
 import javax.inject.Inject
@@ -82,33 +83,33 @@ class SendYourFileController @Inject() (
       request.userAnswers.get(UploadDetailsUserAnswers),
       request.userAnswers.get(UploadIdPage)
     ).mapN { (extractedFileDetails, subscriptionDetails, rcaspDetails, uploadDetails, uploadId) =>
+      val submissionRequest = SubmissionRequest(
+        FileName(uploadDetails.name),
+        uploadId,
+        uploadDetails.size,
+        uploadDetails.downloadUrl,
+        checksum = uploadDetails.checksum,
+        rcaspDetails,
+        subscriptionDetails,
+        extractedFileDetails
+      )
+
       sdesConnector
-        .sendSubmission(
-          SubmissionRequest(
-            FileName(uploadDetails.name),
-            uploadId,
-            uploadDetails.size,
-            uploadDetails.downloadUrl,
-            checksum = uploadDetails.checksum,
-            rcaspDetails,
-            subscriptionDetails,
-            extractedFileDetails
-          ),
-          request.carfId
-        )
+        .sendSubmission(submissionRequest, request.carfId)
         .value
         .flatMap {
           case Right(_)    =>
+            val conversationId = submissionRequest.uploadId.value
             for {
               _                  <- auditService
                                       .auditFileSubmission(
                                         FileSubmissionAuditEvent(
-                                          conversationId = uploadId.value, // TODO: confirm source
-                                          messageRefId = extractedFileDetails.messageRefId,
-                                          fileSize = uploadDetails.size.toString,
+                                          conversationId = conversationId,
+                                          messageRefId = submissionRequest.extractedFileDetails.messageRefId,
+                                          fileSize = submissionRequest.fileSize.toString,
                                           CARFID = request.carfId,
-                                          RCASPID = extractedFileDetails.sendingEntityIn,
-                                          fileInformation = extractedFileDetails.getReportType.toString,
+                                          RCASPID = submissionRequest.extractedFileDetails.sendingEntityIn,
+                                          fileInformation = submissionRequest.extractedFileDetails.getReportType.toFileInformationEnum,
                                           submittedDateTime = Instant.now().toString
                                         )
                                       )
@@ -156,11 +157,11 @@ class SendYourFileController @Inject() (
                   .auditCadxResponse(
                     CadxResponseAuditEvent(
                       journeyType = "Fast Journey",
-                      conversationId = uploadId.value, //confirm source
+                      conversationId = uploadId.value,
                       CARFId = request.carfId,
-                      messageRefId = uploadId.value, //confirm source
+                      messageRefId = submissionDetails.extractedFileDetails.messageRefId,
                       status = status,
-                      validationErrors = None
+                      validationErrors = toValidationErrors(submissionDetails)
                     )
                   )
                   .value
@@ -194,4 +195,26 @@ class SendYourFileController @Inject() (
           }
         }
     }
+
+  private def toValidationErrors(submissionDetails: SubmissionDetails): Option[ValidationErrors] = {
+    val fileErrors   = submissionDetails.businessRuleErrors.fileError.map { fe =>
+      FileError(code = fe.code, details = fe.details)
+    }
+    val recordErrors = submissionDetails.businessRuleErrors.recordError.map { re =>
+      RecordError(
+        code = re.code,
+        details = re.details,
+        docRefIDInError = Some(re.docRefIDInError)
+      )
+    }
+
+    if (fileErrors.nonEmpty || recordErrors.nonEmpty) {
+      Some(
+        ValidationErrors(
+          recordError = Some(recordErrors),
+          fileError = Some(fileErrors)
+        )
+      )
+    } else None
+  }
 }
