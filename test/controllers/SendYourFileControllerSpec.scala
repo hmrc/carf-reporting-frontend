@@ -362,6 +362,7 @@ class SendYourFileControllerSpec extends SpecBase {
       "must return OK with url to file confirmation page when file status is Passed and audit Accepted" in {
         when(mockSubmissionDetailsConnector.getSubmissionDetailsByUploadId(any(), any())(any(), any()))
           .thenReturn(ResultT.fromValue(orgSubmissionDetailsPassed))
+        when(mockAuditService.auditCadxResponse(any())(any())).thenReturn(ResultT.fromValue(()))
 
         val userAnswers = emptyUserAnswers.withPage(UploadIdPage, testUploadId)
 
@@ -397,6 +398,7 @@ class SendYourFileControllerSpec extends SpecBase {
       "must return OK with url to rules errors page when file status is Failed and audit Rejected" in {
         when(mockSubmissionDetailsConnector.getSubmissionDetailsByUploadId(any(), any())(any(), any()))
           .thenReturn(ResultT.fromValue(submissionDetailsFailed))
+        when(mockAuditService.auditCadxResponse(any())(any())).thenReturn(ResultT.fromValue(()))
 
         val userAnswers = emptyUserAnswers.withPage(UploadIdPage, testUploadId)
 
@@ -432,6 +434,7 @@ class SendYourFileControllerSpec extends SpecBase {
       "must return OK with url to virus found page when file status is VirusFound and audit Rejected" in {
         when(mockSubmissionDetailsConnector.getSubmissionDetailsByUploadId(any(), any())(any(), any()))
           .thenReturn(ResultT.fromValue(submissionDetailsVirus))
+        when(mockAuditService.auditCadxResponse(any())(any())).thenReturn(ResultT.fromValue(()))
 
         val userAnswers = emptyUserAnswers.withPage(UploadIdPage, testUploadId)
 
@@ -467,6 +470,7 @@ class SendYourFileControllerSpec extends SpecBase {
       "must return OK with url to file-not-accepted when file status is UnprocessableErrorFile and audit Rejected" in {
         when(mockSubmissionDetailsConnector.getSubmissionDetailsByUploadId(any(), any())(any(), any()))
           .thenReturn(ResultT.fromValue(submissionDetailsUnprocessableErrorFile))
+        when(mockAuditService.auditCadxResponse(any())(any())).thenReturn(ResultT.fromValue(()))
 
         val userAnswers = emptyUserAnswers.withPage(UploadIdPage, testUploadId)
 
@@ -502,6 +506,7 @@ class SendYourFileControllerSpec extends SpecBase {
       "must return OK with url to journey recovery when file status is UnexpectedError and audit Unexpected Error" in {
         when(mockSubmissionDetailsConnector.getSubmissionDetailsByUploadId(any(), any())(any(), any()))
           .thenReturn(ResultT.fromValue(submissionDetailsUnexpectedError))
+        when(mockAuditService.auditCadxResponse(any())(any())).thenReturn(ResultT.fromValue(()))
 
         val userAnswers = emptyUserAnswers.withPage(UploadIdPage, testUploadId)
 
