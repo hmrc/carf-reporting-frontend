@@ -17,25 +17,30 @@
 package controllers
 
 import base.SpecBase
-import models.ExtractedFileDetails
+import models.audit.{FileDetails, FileValidationAuditEvent}
+import models.getReportType
+import models.toFileInformationEnum
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{reset, times, verify, when}
-import pages.{ExtractedFileDetailsPage, RcaspDetailsPage}
+import pages.{ExtractedFileDetailsPage, RcaspDetailsPage, UploadDetailsUserAnswers, UploadIdPage}
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import services.AuditService
+import types.ResultT
 import utils.CheckYourFileDetailsHelper
 import views.html.CheckYourFileDetailsView
 
 class CheckYourFileDetailsControllerSpec extends SpecBase {
 
   val mockCheckYourFileDetailsHelper: CheckYourFileDetailsHelper = mock[CheckYourFileDetailsHelper]
+  val mockAuditService: AuditService                             = mock[AuditService]
 
   lazy val checkFileDetailsRoute: String = controllers.routes.CheckYourFileDetailsController.onPageLoad().url
 
   override def beforeEach(): Unit = {
     super.beforeEach()
-    reset(mockCheckYourFileDetailsHelper)
+    reset(mockCheckYourFileDetailsHelper, mockAuditService)
   }
 
   "CheckYourFileDetails Controller" - {
@@ -44,11 +49,17 @@ class CheckYourFileDetailsControllerSpec extends SpecBase {
       val userAnswers = emptyUserAnswers
         .withPage(ExtractedFileDetailsPage, extractedFileDetailsTestData)
         .withPage(RcaspDetailsPage, organisationRegisteredBusinessRcaspDetails)
+        .withPage(UploadDetailsUserAnswers, uploadDetailsUserAnswers)
+        .withPage(UploadIdPage, testUploadId)
 
       when(mockCheckYourFileDetailsHelper.fileDetailsSummaryList(any())(any())).thenReturn(testSummaryList)
+      when(mockAuditService.auditFileValidation(any())(any())).thenReturn(ResultT.fromValue(()))
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
-        .overrides(bind[CheckYourFileDetailsHelper].toInstance(mockCheckYourFileDetailsHelper))
+        .overrides(
+          bind[CheckYourFileDetailsHelper].toInstance(mockCheckYourFileDetailsHelper),
+          bind[AuditService].toInstance(mockAuditService)
+        )
         .build()
 
       running(application) {
@@ -63,14 +74,38 @@ class CheckYourFileDetailsControllerSpec extends SpecBase {
         verify(mockCheckYourFileDetailsHelper, times(1)).fileDetailsSummaryList(eqTo(extractedFileDetailsTestData))(
           any()
         )
+
+        val expectedAudit = FileValidationAuditEvent(
+          conversationId = testUploadId.value,
+          messageRefId = extractedFileDetailsTestData.messageRefId,
+          validationSuccessful = true,
+          fileDetails = Some(
+            FileDetails(
+              fileName = uploadDetailsUserAnswers.name,
+              CARFID = testCarfId,
+              RCASPID = extractedFileDetailsTestData.sendingEntityIn,
+              RCASPName = testRcaspName,
+              fileInformation = extractedFileDetailsTestData.getReportType.toFileInformationEnum
+            )
+          ),
+          errorMessage = None
+        )
+
+        verify(mockAuditService, times(1)).auditFileValidation(eqTo(expectedAudit))(any())
       }
     }
 
     "must redirect to Journey Recovery for a GET when RcaspDetails is missing from user answers" in {
-      val userAnswers = emptyUserAnswers.withPage(ExtractedFileDetailsPage, extractedFileDetailsTestData)
+      val userAnswers = emptyUserAnswers
+        .withPage(ExtractedFileDetailsPage, extractedFileDetailsTestData)
+        .withPage(UploadDetailsUserAnswers, uploadDetailsUserAnswers)
+        .withPage(UploadIdPage, testUploadId)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
-        .overrides(bind[CheckYourFileDetailsHelper].toInstance(mockCheckYourFileDetailsHelper))
+        .overrides(
+          bind[CheckYourFileDetailsHelper].toInstance(mockCheckYourFileDetailsHelper),
+          bind[AuditService].toInstance(mockAuditService)
+        )
         .build()
 
       running(application) {
@@ -81,14 +116,21 @@ class CheckYourFileDetailsControllerSpec extends SpecBase {
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
 
         verify(mockCheckYourFileDetailsHelper, times(0)).fileDetailsSummaryList(any())(any())
+        verify(mockAuditService, times(0)).auditFileValidation(any())(any())
       }
     }
 
     "must redirect to Journey Recovery for a GET when ExtractedFileDetails is missing from user answers" in {
-      val userAnswers = emptyUserAnswers.withPage(RcaspDetailsPage, organisationRegisteredBusinessRcaspDetails)
+      val userAnswers = emptyUserAnswers
+        .withPage(RcaspDetailsPage, organisationRegisteredBusinessRcaspDetails)
+        .withPage(UploadDetailsUserAnswers, uploadDetailsUserAnswers)
+        .withPage(UploadIdPage, testUploadId)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
-        .overrides(bind[CheckYourFileDetailsHelper].toInstance(mockCheckYourFileDetailsHelper))
+        .overrides(
+          bind[CheckYourFileDetailsHelper].toInstance(mockCheckYourFileDetailsHelper),
+          bind[AuditService].toInstance(mockAuditService)
+        )
         .build()
 
       running(application) {
@@ -99,12 +141,20 @@ class CheckYourFileDetailsControllerSpec extends SpecBase {
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
 
         verify(mockCheckYourFileDetailsHelper, times(0)).fileDetailsSummaryList(any())(any())
+        verify(mockAuditService, times(0)).auditFileValidation(any())(any())
       }
     }
 
     "must redirect to Journey Recovery for a GET when RcaspDetails and ExtractedFileDetails are missing from user answers" in {
-      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
-        .overrides(bind[CheckYourFileDetailsHelper].toInstance(mockCheckYourFileDetailsHelper))
+      val userAnswers = emptyUserAnswers
+        .withPage(UploadDetailsUserAnswers, uploadDetailsUserAnswers)
+        .withPage(UploadIdPage, testUploadId)
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers))
+        .overrides(
+          bind[CheckYourFileDetailsHelper].toInstance(mockCheckYourFileDetailsHelper),
+          bind[AuditService].toInstance(mockAuditService)
+        )
         .build()
 
       running(application) {
@@ -115,11 +165,17 @@ class CheckYourFileDetailsControllerSpec extends SpecBase {
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
 
         verify(mockCheckYourFileDetailsHelper, times(0)).fileDetailsSummaryList(any())(any())
+        verify(mockAuditService, times(0)).auditFileValidation(any())(any())
       }
     }
 
     "must redirect to Journey Recovery for a GET when user answers do not exist" in {
-      val application = applicationBuilder(userAnswers = None).build()
+      val application = applicationBuilder(userAnswers = None)
+        .overrides(
+          bind[CheckYourFileDetailsHelper].toInstance(mockCheckYourFileDetailsHelper),
+          bind[AuditService].toInstance(mockAuditService)
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, checkFileDetailsRoute)
@@ -127,6 +183,8 @@ class CheckYourFileDetailsControllerSpec extends SpecBase {
 
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+        verify(mockAuditService, times(0)).auditFileValidation(any())(any())
       }
     }
   }

@@ -21,19 +21,22 @@ import config.FrontendAppConfig
 import connectors.{SDESConnector, SubmissionDetailsConnector}
 import controllers.actions.*
 import models.ReportType
-import models.fileSubmission.{FileStatus, URL}
+import models.audit.{CadxResponseAuditEvent, FileError, FileSubmissionAuditEvent, RecordError, ValidationErrors}
+import models.fileSubmission.{FileStatus, SubmissionDetails, URL}
+import models.getReportType
 import models.requests.sdes.{FileName, SubmissionRequest}
+import models.toFileInformationEnum
 import pages.*
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.libs.json.Json
 import play.api.mvc.*
 import repositories.SessionRepository
+import services.AuditService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-
 import views.html.SendYourFileView
-import models.getReportType
 
+import java.time.Instant
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -47,6 +50,7 @@ class SendYourFileController @Inject() (
     submissionDetailsConnector: SubmissionDetailsConnector,
     appConfig: FrontendAppConfig,
     sessionRepository: SessionRepository,
+    auditService: AuditService,
     val controllerComponents: MessagesControllerComponents,
     sdesConnector: SDESConnector
 )(implicit ec: ExecutionContext)
@@ -60,8 +64,7 @@ class SendYourFileController @Inject() (
 
       (userAnswers.get(RcaspDetailsPage), userAnswers.get(ExtractedFileDetailsPage))
         .mapN { (_, extractedFileDetails) =>
-          val maybeWarningMessage =
-            ReportType.warningMessageForReportType(extractedFileDetails.getReportType)
+          val maybeWarningMessage = ReportType.warningMessageForReportType(extractedFileDetails.getReportType)
           Ok(view(maybeWarningMessage, appConfig.spinnerMaxPollingAttempts))
         }
         .getOrElse {
@@ -80,34 +83,53 @@ class SendYourFileController @Inject() (
       request.userAnswers.get(UploadDetailsUserAnswers),
       request.userAnswers.get(UploadIdPage)
     ).mapN { (extractedFileDetails, subscriptionDetails, rcaspDetails, uploadDetails, uploadId) =>
+      val submissionRequest = SubmissionRequest(
+        FileName(uploadDetails.name),
+        uploadId,
+        uploadDetails.size,
+        uploadDetails.downloadUrl,
+        checksum = uploadDetails.checksum,
+        rcaspDetails,
+        subscriptionDetails,
+        extractedFileDetails
+      )
+
       sdesConnector
-        .sendSubmission(
-          SubmissionRequest(
-            FileName(uploadDetails.name),
-            uploadId,
-            uploadDetails.size,
-            uploadDetails.downloadUrl,
-            checksum = uploadDetails.checksum,
-            rcaspDetails,
-            subscriptionDetails,
-            extractedFileDetails
-          ),
-          request.carfId
-        )
-    }.fold {
+        .sendSubmission(submissionRequest, request.carfId)
+        .value
+        .flatMap {
+          case Right(_)    =>
+            val conversationId = submissionRequest.uploadId.value
+            for {
+              _                  <- auditService
+                                      .auditFileSubmission(
+                                        FileSubmissionAuditEvent(
+                                          conversationId = conversationId,
+                                          messageRefId = submissionRequest.extractedFileDetails.messageRefId,
+                                          fileSize = submissionRequest.fileSize.toString,
+                                          CARFID = request.carfId,
+                                          RCASPID = submissionRequest.extractedFileDetails.sendingEntityIn,
+                                          fileInformation = submissionRequest.extractedFileDetails.getReportType.toFileInformationEnum,
+                                          submittedDateTime = Instant.now().toString
+                                        )
+                                      )
+                                      .recover { case e =>
+                                        logger.warn(
+                                          s"[SendYourFileController][onSubmit] Auditing FileSubmission failed: $e"
+                                        )
+                                        ()
+                                      }
+                                      .value
+              updatedUserAnswers <- Future.fromTry(request.userAnswers.set(DuplicateSubmissionLockPage, true))
+              _                  <- sessionRepository.set(updatedUserAnswers)
+            } yield Redirect(controllers.routes.StillCheckingYourFileController.onPageLoad())
+          case Left(error) =>
+            logger.warn(s"[SendYourFileController][onSubmit] Error submitting file to FTS: $error")
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
+    }.getOrElse {
       logger.warn("[SendYourFileController][onSubmit] Unable to get needed data from user answers")
       Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad().url))
-    } {
-      _.value.flatMap {
-        case Right(_)    =>
-          for {
-            updatedUserAnswers <- Future.fromTry(request.userAnswers.set(DuplicateSubmissionLockPage, true))
-            _                  <- sessionRepository.set(updatedUserAnswers)
-          } yield Redirect(controllers.routes.StillCheckingYourFileController.onPageLoad())
-        case Left(error) =>
-          logger.warn(s"[SendYourFileController][onSubmit] Error submitting file to FTS: $error")
-          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
-      }
     }
   }
 
@@ -116,16 +138,43 @@ class SendYourFileController @Inject() (
       request.userAnswers
         .get(UploadIdPage)
         .fold {
-          logger.warn(
-            "[SendYourFileController][getFileStatusAndRedirect] UploadId not found in user answers"
-          )
+          logger.warn("[SendYourFileController][getFileStatusAndRedirect] UploadId not found in user answers")
           Future.successful(InternalServerError)
         } { uploadId =>
           submissionDetailsConnector.getSubmissionDetailsByUploadId(uploadId, request.carfId).value.map {
             case Right(submissionDetails) =>
+              val status = submissionDetails.fileStatus match {
+                case FileStatus.Pending                => "Pending"
+                case FileStatus.Passed                 => "Accepted"
+                case FileStatus.Failed                 => "Rejected"
+                case FileStatus.VirusFound             => "Rejected"
+                case FileStatus.UnprocessableErrorFile => "Rejected"
+                case FileStatus.UnexpectedError        => "Unexpected Error"
+              }
+
+              if (status != "Pending") {
+                auditService
+                  .auditCadxResponse(
+                    CadxResponseAuditEvent(
+                      journeyType = "Fast Journey",
+                      conversationId = uploadId.value,
+                      CARFId = request.carfId,
+                      messageRefId = submissionDetails.extractedFileDetails.messageRefId,
+                      status = status,
+                      validationErrors = toValidationErrors(submissionDetails)
+                    )
+                  )
+                  .value
+                  .recover { case e =>
+                    logger.warn(
+                      s"[SendYourFileController][getFileStatusAndRedirect] Auditing CADXResponse failed: ${e.getMessage}"
+                    )
+                    ()
+                  }
+              }
+
               submissionDetails.fileStatus match {
-                case FileStatus.Pending                =>
-                  NoContent
+                case FileStatus.Pending                => NoContent
                 case FileStatus.Passed                 =>
                   Ok(Json.toJson(URL(controllers.routes.FileConfirmationController.onPageLoad(uploadId.value).url)))
                 case FileStatus.Failed                 =>
@@ -146,4 +195,26 @@ class SendYourFileController @Inject() (
           }
         }
     }
+
+  private def toValidationErrors(submissionDetails: SubmissionDetails): Option[ValidationErrors] = {
+    val fileErrors   = submissionDetails.businessRuleErrors.fileError.map { fe =>
+      FileError(code = fe.code, details = fe.details)
+    }
+    val recordErrors = submissionDetails.businessRuleErrors.recordError.map { re =>
+      RecordError(
+        code = re.code,
+        details = re.details,
+        docRefIDInError = Some(re.docRefIDInError)
+      )
+    }
+
+    if (fileErrors.nonEmpty || recordErrors.nonEmpty) {
+      Some(
+        ValidationErrors(
+          recordError = Some(recordErrors),
+          fileError = Some(fileErrors)
+        )
+      )
+    } else None
+  }
 }

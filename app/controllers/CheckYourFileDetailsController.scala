@@ -18,16 +18,22 @@ package controllers
 
 import cats.syntax.all.*
 import controllers.actions.*
+import models.ReportType
+import models.audit.{FileDetails, FileValidationAuditEvent}
 import models.responses.getName
-import pages.{ExtractedFileDetailsPage, RcaspDetailsPage}
+import models.getReportType
+import models.toFileInformationEnum
+import pages.{ExtractedFileDetailsPage, RcaspDetailsPage, UploadDetailsUserAnswers, UploadIdPage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import services.AuditService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import utils.CheckYourFileDetailsHelper
 import views.html.CheckYourFileDetailsView
 
 import javax.inject.Inject
+import scala.concurrent.ExecutionContext
 
 class CheckYourFileDetailsController @Inject() (
     override val messagesApi: MessagesApi,
@@ -36,9 +42,11 @@ class CheckYourFileDetailsController @Inject() (
     requireData: DataRequiredAction,
     duplicateSubmissionLockAction: DuplicateSubmissionLockAction,
     checkYourFileDetailsHelper: CheckYourFileDetailsHelper,
+    auditService: AuditService,
     view: CheckYourFileDetailsView,
     val controllerComponents: MessagesControllerComponents
-) extends FrontendBaseController
+)(implicit ec: ExecutionContext)
+    extends FrontendBaseController
     with I18nSupport
     with Logging {
 
@@ -46,16 +54,44 @@ class CheckYourFileDetailsController @Inject() (
     (identify andThen getData() andThen duplicateSubmissionLockAction andThen requireData) { implicit request =>
       val userAnswers = request.userAnswers
 
-      (userAnswers.get(RcaspDetailsPage), userAnswers.get(ExtractedFileDetailsPage))
-        .mapN { (rcaspDetails, extractedFileDetails) =>
-          val fileDetailsSummaryList = checkYourFileDetailsHelper.fileDetailsSummaryList(extractedFileDetails)
-          Ok(view(rcaspDetails.getName, fileDetailsSummaryList))
-        }
-        .getOrElse {
-          logger.warn(
-            "[CheckYourFileDetailsController][onPageLoad] Unable to get RCASP details or ExtractedFileDetails from user answers"
+      (
+        userAnswers.get(RcaspDetailsPage),
+        userAnswers.get(ExtractedFileDetailsPage),
+        userAnswers.get(UploadDetailsUserAnswers),
+        userAnswers.get(UploadIdPage)
+      ).mapN { (rcaspDetails, extractedFileDetails, uploadDetails, uploadId) =>
+        val fileDetailsSummaryList = checkYourFileDetailsHelper.fileDetailsSummaryList(extractedFileDetails)
+
+        auditService
+          .auditFileValidation(
+            FileValidationAuditEvent(
+              conversationId = uploadId.value,
+              messageRefId = extractedFileDetails.messageRefId,
+              validationSuccessful = true,
+              fileDetails = Some(
+                FileDetails(
+                  fileName = uploadDetails.name,
+                  CARFID = request.carfId,
+                  RCASPID = extractedFileDetails.sendingEntityIn,
+                  RCASPName = rcaspDetails.getName,
+                  fileInformation = extractedFileDetails.getReportType.toFileInformationEnum
+                )
+              ),
+              errorMessage = None
+            )
           )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+          .value
+          .recover { case e =>
+            logger.warn(s"[CheckYourFileDetailsController][onPageLoad] Auditing FileValidation failed: ${e.getMessage}")
+            ()
+          }
+
+        Ok(view(rcaspDetails.getName, fileDetailsSummaryList))
+      }.getOrElse {
+        logger.warn(
+          "[CheckYourFileDetailsController][onPageLoad] Unable to get RCASP details, ExtractedFileDetails, UploadDetails or UploadId from user answers"
+        )
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
     }
 }
